@@ -1,0 +1,1074 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Automated Shading Sheet Checker API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: students
+    description: Student management
+  - name: exams
+    description: Exam and answer key management
+  - name: results
+    description: Exam results
+  - name: chat
+    description: AI chatbot
+  - name: tos
+    description: Table of Specification
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Register a new teacher or applicant account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "201":
+          description: Account created (pending approval)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupResponse"
+        "400":
+          description: Validation error or email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/accounts:
+    get:
+      operationId: listAccounts
+      tags: [auth]
+      summary: List all user accounts (admin only)
+      responses:
+        "200":
+          description: List of accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+    post:
+      operationId: createAccount
+      tags: [auth]
+      summary: Create a user account (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAccountRequest"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/accounts/{id}:
+    put:
+      operationId: updateAccount
+      tags: [auth]
+      summary: Update a user account (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAccountRequest"
+      responses:
+        "200":
+          description: Account updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAccount
+      tags: [auth]
+      summary: Delete a user account (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/verifications:
+    get:
+      operationId: listVerifications
+      tags: [auth]
+      summary: List all non-admin users for verification (admin only)
+      responses:
+        "200":
+          description: List of users with status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+
+  /admin/verifications/{id}:
+    put:
+      operationId: verifyUser
+      tags: [auth]
+      summary: Approve or reject a user (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyActionRequest"
+      responses:
+        "200":
+          description: Verification action applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List all applicants
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of applicants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Create an applicant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentRequest"
+      responses:
+        "201":
+          description: Applicant created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get applicant by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Applicant found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteStudent
+      tags: [students]
+      summary: Delete applicant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /exams:
+    get:
+      operationId: listExams
+      tags: [exams]
+      summary: List all exams
+      responses:
+        "200":
+          description: List of exams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Exam"
+    post:
+      operationId: createExam
+      tags: [exams]
+      summary: Create an exam / upload answer key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExamRequest"
+      responses:
+        "201":
+          description: Exam created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+
+  /exams/{id}:
+    get:
+      operationId: getExam
+      tags: [exams]
+      summary: Get exam by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Exam found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+    put:
+      operationId: updateExam
+      tags: [exams]
+      summary: Update an exam / edit answer key
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExamRequest"
+      responses:
+        "200":
+          description: Exam updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+    delete:
+      operationId: deleteExam
+      tags: [exams]
+      summary: Delete exam
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /results:
+    get:
+      operationId: listResults
+      tags: [results]
+      summary: List all results
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: examId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExamResult"
+    post:
+      operationId: submitResult
+      tags: [results]
+      summary: Submit a scanned exam result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitResultRequest"
+      responses:
+        "201":
+          description: Result saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamResult"
+
+  /results/{id}:
+    get:
+      operationId: getResult
+      tags: [results]
+      summary: Get result by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Result found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamResult"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [results]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /chat:
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send message to AI chatbot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  /tos:
+    get:
+      operationId: listTos
+      tags: [tos]
+      summary: List all Tables of Specification
+      responses:
+        "200":
+          description: List of TOS entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TosEntry"
+    post:
+      operationId: createTos
+      tags: [tos]
+      summary: Create a Table of Specification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTosRequest"
+      responses:
+        "201":
+          description: TOS created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TosEntry"
+
+  /tos/{id}:
+    get:
+      operationId: getTos
+      tags: [tos]
+      summary: Get TOS by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: TOS found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TosEntry"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateTos
+      tags: [tos]
+      summary: Update a Table of Specification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTosRequest"
+      responses:
+        "200":
+          description: TOS updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TosEntry"
+    delete:
+      operationId: deleteTos
+      tags: [tos]
+      summary: Delete a Table of Specification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, teacher, student]
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        studentId:
+          type: string
+          nullable: true
+        course:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - role
+        - status
+        - createdAt
+
+    CreateAccountRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [teacher, student]
+        studentId:
+          type: string
+        course:
+          type: string
+      required:
+        - name
+        - email
+        - password
+        - role
+
+    UpdateAccountRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [teacher, student]
+        studentId:
+          type: string
+        course:
+          type: string
+
+    VerifyActionRequest:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [approve, reject]
+      required:
+        - action
+
+    SignupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [teacher, student]
+        studentId:
+          type: string
+        course:
+          type: string
+      required:
+        - name
+        - email
+        - password
+        - role
+
+    SignupResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+        pending:
+          type: boolean
+      required:
+        - user
+        - token
+        - pending
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required:
+        - user
+        - token
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, teacher, student]
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        studentId:
+          type: string
+          nullable: true
+      required:
+        - id
+        - email
+        - name
+        - role
+
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: string
+        name:
+          type: string
+        course:
+          type: string
+        email:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - name
+        - course
+        - email
+        - createdAt
+
+    CreateStudentRequest:
+      type: object
+      properties:
+        studentId:
+          type: string
+        name:
+          type: string
+        course:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - studentId
+        - name
+        - course
+        - email
+        - password
+
+    Exam:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subject:
+          type: string
+        totalItems:
+          type: integer
+        answerKey:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - subject
+        - totalItems
+        - answerKey
+        - createdAt
+
+    CreateExamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        subject:
+          type: string
+        totalItems:
+          type: integer
+        answerKey:
+          type: array
+          items:
+            type: string
+      required:
+        - title
+        - subject
+        - totalItems
+        - answerKey
+
+    SubjectScore:
+      type: object
+      properties:
+        subject:
+          type: string
+        score:
+          type: integer
+        total:
+          type: integer
+      required:
+        - subject
+        - score
+        - total
+
+    ExamResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        examId:
+          type: integer
+        studentName:
+          type: string
+        examTitle:
+          type: string
+        subjectScores:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectScore"
+        totalScore:
+          type: integer
+        totalPossible:
+          type: integer
+        percentage:
+          type: number
+        scannedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - examId
+        - studentName
+        - examTitle
+        - subjectScores
+        - totalScore
+        - totalPossible
+        - percentage
+        - scannedAt
+
+    SubmitResultRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        examId:
+          type: integer
+        answers:
+          type: array
+          items:
+            type: string
+        subjectScores:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectScore"
+      required:
+        - studentId
+        - examId
+        - answers
+        - subjectScores
+
+    DashboardStats:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        totalExams:
+          type: integer
+        sheetsScanned:
+          type: integer
+        averageScore:
+          type: number
+      required:
+        - totalStudents
+        - totalExams
+        - sheetsScanned
+        - averageScore
+
+    ChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        studentId:
+          type: integer
+      required:
+        - message
+        - studentId
+
+    ChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+      required:
+        - reply
+
+    TosTopic:
+      type: object
+      properties:
+        name:
+          type: string
+        remembering:
+          type: integer
+        understanding:
+          type: integer
+        applying:
+          type: integer
+        analyzing:
+          type: integer
+        evaluating:
+          type: integer
+        creating:
+          type: integer
+        total:
+          type: integer
+        percentage:
+          type: number
+      required:
+        - name
+        - remembering
+        - understanding
+        - applying
+        - analyzing
+        - evaluating
+        - creating
+        - total
+        - percentage
+
+    TosEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subject:
+          type: string
+        examId:
+          type: integer
+          nullable: true
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/TosTopic"
+        totalItems:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - subject
+        - topics
+        - totalItems
+        - createdAt
+
+    CreateTosRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        subject:
+          type: string
+        examId:
+          type: integer
+          nullable: true
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/TosTopic"
+        totalItems:
+          type: integer
+      required:
+        - title
+        - subject
+        - topics

@@ -1,0 +1,23 @@
+packages:
+  "framer-motion": "For premium scanning animations, page transitions, and micro-interactions"
+  "recharts": "For student performance data visualization"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes safely"
+  "date-fns": "For human-readable date formatting in tables and dashboards"
+  "lucide-react": "For beautiful consistent iconography"
+
+images:
+  - path: "artifacts/shading-checker/public/images/login-bg.png"
+    description: "Abstract geometric background in deep academic blue and teal with soft professional lighting, perfect for a modern SaaS login page"
+    aspect_ratio: "16:9"
+  - path: "artifacts/shading-checker/public/images/scan-document.png"
+    description: "A blank academic multiple choice bubble sheet document on a clean desk, top down view, well lit"
+    aspect_ratio: "3:4"
+  - path: "artifacts/shading-checker/public/images/logo.png"
+    description: "Minimalist modern logo mark for an automated grading system, abstract blue checkmark or document, transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - All API hooks are imported from @workspace/api-client-react which was generated via Orval
+  - The auth uses session cookies, so we handle state via the /api/auth/me endpoint
+  - Using wouter for routing
